@@ -1,1 +1,1 @@
-Homework by Artemii I. P-321
+ДЗ Артемий Иосипов П-321
