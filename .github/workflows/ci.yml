@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  # Джоба 1: проверка стиля
+  style:
+    name: Проверка стиля (black)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Установка black
+        run: pip install black==24.10.0
+      - name: Проверка стиля
+        run: black --check --diff .
+
+  # Джоба 2: статический анализатор кода
+  analyzer:
+    name: Анализатор кода (ruff)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Установка ruff
+        run: pip install ruff==0.7.4
+      - name: Анализ кода
+        run: ruff check .
+
+  # Джоба 3: тесты
+  tests:
+    name: Тесты (pytest)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Установка зависимостей
+        run: |
+          pip install -r requirements.txt
+          pip install -r requirements-dev.txt
+      - name: Запуск тестов
+        run: pytest -v
+        env:
+          LOG_LEVEL: DEBUG
