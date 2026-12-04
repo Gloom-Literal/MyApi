@@ -1,4 +1,5 @@
 import logging
+import time
 from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI, HTTPException, Request, status
@@ -30,6 +31,35 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="Homework API", lifespan=lifespan)
 
 
+@app.middleware("http")
+async def log_requests(request: Request, call_next):
+    """Логирует каждый запрос: вход, результат и время выполнения."""
+    start = time.perf_counter()
+    logger.debug("--> %s %s", request.method, request.url.path)
+    try:
+        response = await call_next(request)
+    except Exception:
+        elapsed = (time.perf_counter() - start) * 1000
+        logger.exception(
+            "Ошибка при обработке %s %s (%.1f ms)",
+            request.method,
+            request.url.path,
+            elapsed,
+        )
+        raise
+
+    elapsed = (time.perf_counter() - start) * 1000
+    message = "%s %s -> %s (%.1f ms)"
+    args = (request.method, request.url.path, response.status_code, elapsed)
+    if response.status_code >= 500:
+        logger.error(message, *args)
+    elif response.status_code >= 400:
+        logger.warning(message, *args)
+    else:
+        logger.info(message, *args)
+    return response
+
+
 @app.exception_handler(Exception)
 async def unhandled_exception_handler(request: Request, exc: Exception):
     logger.critical("Необработанная ошибка на %s: %s", request.url.path, exc, exc_info=True)
@@ -52,11 +82,13 @@ def health():
 
 @app.post("/items", response_model=schemas.ItemRead, status_code=status.HTTP_201_CREATED)
 def create_item(item: schemas.ItemCreate, db: Session = Depends(get_db)):
+    logger.debug("Создание товара: name=%s", item.name)
     return crud.create_item(db, item)
 
 
 @app.get("/items", response_model=list[schemas.ItemRead])
 def list_items(skip: int = 0, limit: int = 100, db: Session = Depends(get_db)):
+    logger.debug("Список товаров: skip=%s limit=%s", skip, limit)
     return crud.get_items(db, skip=skip, limit=limit)
 
 

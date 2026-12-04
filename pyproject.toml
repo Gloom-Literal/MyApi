@@ -13,3 +13,10 @@ ignore = ["B008"]  # Depends() в аргументах FastAPI — норма
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+
+[tool.coverage.run]
+source = ["app"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true

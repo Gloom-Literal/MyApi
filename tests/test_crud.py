@@ -1,5 +1,7 @@
 """Тесты CRUD-функций напрямую (без HTTP)."""
 
+import pytest
+
 from app import crud, schemas
 
 
@@ -38,3 +40,30 @@ def test_update_item(db, sample_item):
 def test_delete_item(db, sample_item):
     crud.delete_item(db, sample_item)
     assert crud.get_item(db, sample_item.id) is None
+
+
+def test_create_item_db_error_rolls_back(db, monkeypatch):
+    def broken_commit():
+        raise RuntimeError("сбой БД")
+
+    monkeypatch.setattr(db, "commit", broken_commit)
+    with pytest.raises(RuntimeError):
+        crud.create_item(db, schemas.ItemCreate(name="Ошибка"))
+
+
+def test_update_item_db_error_rolls_back(db, sample_item, monkeypatch):
+    def broken_commit():
+        raise RuntimeError("сбой БД")
+
+    monkeypatch.setattr(db, "commit", broken_commit)
+    with pytest.raises(RuntimeError):
+        crud.update_item(db, sample_item, schemas.ItemUpdate(name="Ошибка"))
+
+
+def test_delete_item_db_error_rolls_back(db, sample_item, monkeypatch):
+    def broken_commit():
+        raise RuntimeError("сбой БД")
+
+    monkeypatch.setattr(db, "commit", broken_commit)
+    with pytest.raises(RuntimeError):
+        crud.delete_item(db, sample_item)

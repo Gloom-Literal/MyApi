@@ -34,9 +34,9 @@ jobs:
       - name: Анализ кода
         run: ruff check .
 
-  # Джоба 3: тесты
+  # Джоба 3: юнит-тесты с покрытием
   tests:
-    name: Тесты (pytest)
+    name: Тесты (pytest + coverage)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -47,7 +47,12 @@ jobs:
         run: |
           pip install -r requirements.txt
           pip install -r requirements-dev.txt
-      - name: Запуск тестов
-        run: pytest -v
+      - name: Запуск тестов с покрытием
+        run: pytest -v --cov=app --cov-report=term-missing --cov-report=xml
         env:
           LOG_LEVEL: DEBUG
+      - name: Загрузка отчёта покрытия
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: coverage.xml
